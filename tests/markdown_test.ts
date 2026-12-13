@@ -6,6 +6,7 @@ import {
   splitLines,
 } from "../src/highlight.ts";
 import { escape, html, raw } from "../src/html.ts";
+import { type Doc, linkVersions, pick } from "../src/build.ts";
 import { render, slugify } from "../src/markdown.ts";
 import { link, site } from "../src/site.ts";
 
@@ -17,7 +18,7 @@ Deno.test("title, summary, and line breaks inside Chinese text", () => {
   assert.equal(r.title?.html, "标题 <code>x</code>");
   assert.equal(r.summary, "第一段第二行，English words。");
   assert.match(r.html, /^<p>第一段第二行，English\nwords。<\/p>/);
-  assert.equal(r.lang, "zh-CN");
+  assert.equal(r.lang, "zh");
 });
 
 Deno.test("a post must start with a level-1 heading", () => {
@@ -40,7 +41,57 @@ Deno.test("the language is guessed from the text", () => {
     post("# T\n\nAn English paragraph with several words.").lang,
     "en",
   );
-  assert.equal(post("# T\n\n一段中文，夹了几个 English words。").lang, "zh-CN");
+  assert.equal(post("# T\n\n一段中文，夹了几个 English words。").lang, "zh");
+  // A file name suffix beats both front matter and the guess.
+  assert.equal(
+    render("# T\n\n中文", { requireTitle: true, lang: "en" }).lang,
+    "en",
+  );
+  assert.throws(
+    () => post("---\nlang: fr\n---\n# T\n\nx"),
+    /lang 只能是 en 或 zh/,
+  );
+});
+
+Deno.test("language versions are linked and front pages pick one each", () => {
+  const doc = (key: string, lang: "en" | "zh", path: string): Doc => ({
+    key,
+    lang,
+    path,
+    source: `content/${path}.md`,
+    title: path,
+    titleHtml: path,
+    summary: "",
+    description: "",
+    html: "",
+    versions: {},
+  });
+  const a = doc("2026-12-15-a", "zh", "/2026/12/15/a.html");
+  const aEn = doc("2026-12-15-a", "en", "/2026/12/15/a.en.html");
+  const b = doc("2026-12-14-b", "zh", "/2026/12/14/b.html");
+  const problems: string[] = [];
+  linkVersions([a, aEn, b], problems);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(a.versions, {
+    zh: "/2026/12/15/a.html",
+    en: "/2026/12/15/a.en.html",
+  });
+  assert.equal(aEn.versions, a.versions);
+  assert.deepEqual(b.versions, { zh: "/2026/12/14/b.html" });
+  // English front page: the English version of a, and b in Chinese.
+  assert.deepEqual(pick([a, aEn, b], "en").map((d) => d.path), [
+    aEn.path,
+    b.path,
+  ]);
+  assert.deepEqual(pick([a, aEn, b], "zh").map((d) => d.path), [
+    a.path,
+    b.path,
+  ]);
+  // Two Chinese files of one post are an error.
+  const clash = doc("2026-12-15-a", "zh", "/2026/12/15/a.zh.html");
+  linkVersions([a, clash], problems);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /都是 zh 版本/);
 });
 
 Deno.test("headings get unique ids that keep Chinese", () => {

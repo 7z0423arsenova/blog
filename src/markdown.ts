@@ -5,7 +5,7 @@ import markdownit, { type Env, type StateCore, type Token } from "markdown-it";
 import footnote from "markdown-it-footnote";
 import { parseInfo, renderCode } from "./highlight.ts";
 import { escape } from "./html.ts";
-import { link } from "./site.ts";
+import { type Lang, link } from "./site.ts";
 
 export interface Rendered {
   html: string;
@@ -13,8 +13,8 @@ export interface Rendered {
   title?: { text: string; html: string };
   /** Plain text of the first top-level paragraph. */
   summary: string;
-  /** "zh-CN" or "en": front matter `lang`, else guessed from the text. */
-  lang: string;
+  /** The file name suffix, else front matter `lang`, else guessed from the text. */
+  lang: Lang;
   /** Optional front matter (`key: value` lines); unknown keys are ignored. */
   meta: Record<string, string>;
   /** Problems worth reporting that do not fail the build. */
@@ -24,7 +24,7 @@ export interface Rendered {
 interface BlogEnv extends Env {
   ids: Map<string, number>;
   warnings: string[];
-  lang: string;
+  lang: Lang;
 }
 
 const md = markdownit({
@@ -40,12 +40,12 @@ md.core.ruler.after("block", "blog_blocks", blocks);
 
 export function render(
   source: string,
-  options: { requireTitle: boolean },
+  options: { requireTitle: boolean; lang?: Lang },
 ): Rendered {
   const [meta, body] = frontMatter(source.replace(/^\ufeff/, ""));
-  const env: BlogEnv = { ids: new Map(), warnings: [], lang: "" };
+  const env: BlogEnv = { ids: new Map(), warnings: [], lang: "zh" };
   const tokens = md.parse(body, env);
-  const lang = meta.lang ?? detectLang(tokens);
+  const lang = options.lang ?? parseLang(meta.lang) ?? detectLang(tokens);
   env.lang = lang;
 
   let title: Rendered["title"];
@@ -238,7 +238,7 @@ rules.blockquote_open = (tokens, idx, options, env, self) => {
   if (meta?.callout) {
     const kind = meta.callout as string;
     const cls = `callout ${WARN.has(kind) ? "callout-warn" : "callout-note"}`;
-    const english = (env as BlogEnv).lang.startsWith("en");
+    const english = (env as BlogEnv).lang === "en";
     const label = (!english && LABELS[kind]) ||
       kind[0].toUpperCase() + kind.slice(1);
     // A fresh env: the document's one carries footnote state, and the
@@ -378,7 +378,7 @@ function uniqueId(ids: Map<string, number>, slug: string): string {
 }
 
 /** Chinese unless Latin words outnumber Han characters two to one. */
-function detectLang(tokens: Token[]): string {
+function detectLang(tokens: Token[]): Lang {
   let han = 0;
   let words = 0;
   const visit = (list: Token[]) => {
@@ -392,7 +392,14 @@ function detectLang(tokens: Token[]): string {
     }
   };
   visit(tokens);
-  return han * 2 >= words ? "zh-CN" : "en";
+  return han * 2 >= words ? "zh" : "en";
+}
+
+function parseLang(value: string | undefined): Lang | undefined {
+  if (value === undefined) return undefined;
+  if (/^en\b/i.test(value)) return "en";
+  if (/^zh\b/i.test(value)) return "zh";
+  throw new Error(`front matter 里的 lang 只能是 en 或 zh，现在是 "${value}"`);
 }
 
 const FRONT_MATTER = /^---\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;

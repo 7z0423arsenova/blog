@@ -97,8 +97,6 @@
 }
 
 :root {
-  --serif: "EB Garamond", "Noto Serif CJK SC", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
-  --sans: "Open Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
   --mono: "JetBrains Mono", "Noto Sans Mono CJK SC", monospace;
 
   --red: #ba3925;
@@ -108,14 +106,23 @@
   --gray: #828282;
   --ink: rgba(0, 0, 0, 0.8);
   --rule: #dddddf;
+}
+
+/* Fonts and leading follow the language. A page is in one language, but a
+ * title or badge in the other one carries its own lang attribute; :where()
+ * keeps these rules weaker than the element rules below. */
+:where(:root, [lang|="zh"]) {
+  --serif: "EB Garamond", "Noto Serif CJK SC", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --sans: "Open Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
   /* Chinese needs more leading than matklad's 1.7rem; English keeps his. */
   --line-height: 1.9rem;
 }
-
-[lang|="en"] {
+:where([lang|="en"]) {
   --serif: "EB Garamond Full", "Noto Serif CJK SC", "Songti SC", serif;
   --sans: "Open Sans Full", "Noto Sans CJK SC", "PingFang SC", sans-serif;
   --line-height: 1.7rem;
+}
+:where([lang]) {
   font-family: var(--serif);
   line-height: var(--line-height);
 }
@@ -170,6 +177,7 @@ body > header .title {
 }
 
 body > footer {
+  clear: both;
   margin-top: 2rem;
 }
 body > footer p {
@@ -200,6 +208,17 @@ body > footer a:hover {
 article > *,
 figure.quote {
   max-width: 55ch;
+}
+article.page > * {
+  max-width: 80ch;
+}
+
+/* About page: a portrait floated left of the text, like matklad's. */
+.avatar {
+  float: left;
+  width: 200px;
+  height: auto;
+  margin: 0.35rem 2ch 0.5rem 0;
 }
 article > figure.code,
 article > figure.image,
@@ -655,11 +674,16 @@ figure.code .line:has(> .hl-deletion:first-child) {
   padding: 0 0.3em;
   border: 1px solid var(--rule);
   border-radius: 3px;
+  font-family: var(--sans);
   font-size: 0.6em;
+  line-height: 1.4;
   vertical-align: middle;
 }
 .empty {
   color: var(--gray);
+}
+.nowrap {
+  white-space: nowrap;
 }
 .draft-note {
   padding-left: 1em;
@@ -671,5 +695,8 @@ figure.code .line:has(> .hl-deletion:first-child) {
 @media (max-width: 40rem) {
   p {
     text-align: start;
+  }
+  .avatar {
+    width: 120px;
   }
 }

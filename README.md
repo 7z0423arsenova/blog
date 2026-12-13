@@ -20,12 +20,21 @@ $ deno task check                # 格式、lint、类型检查和单元测试�
 | `content/posts/2026-12-14-slug.md` | `/2026/12/14/slug.html`，进首页、订阅源和 sitemap |
 | `content/drafts/slug.md`           | `/drafts/slug.html`，只在 `deno task dev` 里出现  |
 | `content/about.md` 等              | `/about.html`，独立页面                           |
+| `content/about.zh.md`              | `/about.zh.html`，`about.md` 的中文版             |
 | `static/`                          | 原样复制到站点根目录：CSS、字体、图片             |
 
 - 文章第一行必须是一级标题 `# 标题`。日期和地址来自文件名，第一段正文就是摘要，`<meta name="description">` 和订阅源都用它。
 - 不需要 front matter。有的话（比如 Obsidian 的属性）会被剥掉，只认其中两个键：`description` 是自定义摘要，`lang` 是 `zh-CN` 或 `en`。不写 `lang` 时按正文里汉字和英文单词的比例判断。
 - 图片放在 `static/img/` 下，用 `/img/...` 引用。
 - 文件名不对、缺标题、代码块属性写错都会让构建失败，所有问题一次列出来。
+
+## 中英文
+
+- 英文首页在 `/`，中文首页在 `/zh/`。界面文字和日期跟着页面语言变，导航栏里的“中文 / English”用来切换。
+- 一篇内容的另一种语言版本，就是加了 `.en` 或 `.zh` 后缀的同名文件：`about.md` 和 `about.zh.md`、`2026-12-14-slug.md` 和 `2026-12-14-slug.en.md`。地址同样由文件名决定，分别是 `/about.zh.html` 和 `/2026/12/14/slug.en.html`。
+- 有译文时，切换链接直接跳到译文；没有译文时，跳到另一种语言的首页。
+- 两个首页都列出全部文章。某篇有当前语言的版本就链到它，没有就链到另一种语言的版本，并加一个“中文”或“English”标签。订阅源 `/feed.xml` 和 `/zh/feed.xml` 也按同样的规则选文章。
+- 没有后缀的文件，语言取 front matter 里的 `lang`，没写就按正文判断。
 
 ## 写作语法
 

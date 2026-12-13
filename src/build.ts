@@ -1,12 +1,19 @@
 // Reads content/, renders every page and writes the whole site to out/<name>/.
+//
+// File names decide URLs: content/posts/2026-12-14-slug.md becomes
+// /2026/12/14/slug.html, and its translation 2026-12-14-slug.en.md becomes
+// /2026/12/14/slug.en.html. Files that differ only in that language suffix are
+// versions of one document, and the language switch links them. Every
+// language gets its own front page and feed (/ and /zh/), listing each
+// document once, in that language when a version exists.
 import { render, type Rendered } from "./markdown.ts";
-import { absolute, link } from "./site.ts";
+import { absolute, type Lang, langPrefix, LANGS, link } from "./site.ts";
 import * as templates from "./templates.ts";
 
-export interface Post {
-  /** YYYY-MM-DD, taken from the file name. */
-  date: string;
-  slug: string;
+export interface Doc {
+  /** Versions of one document share a key: "2026-12-14-hello", "page:about". */
+  key: string;
+  lang: Lang;
   /** Site path, e.g. /2026/12/14/hello.html. */
   path: string;
   /** Repository path of the Markdown file. */
@@ -15,19 +22,21 @@ export interface Post {
   titleHtml: string;
   summary: string;
   description: string;
-  lang: string;
   html: string;
+  /** Site paths of all language versions, this one included. */
+  versions: Partial<Record<Lang, string>>;
+}
+
+export interface Post extends Doc {
+  /** YYYY-MM-DD, taken from the file name. */
+  date: string;
+  slug: string;
   draft: boolean;
 }
 
-export interface Page {
-  path: string;
-  source: string;
-  title: string;
-  titleHtml: string;
-  description: string;
-  lang: string;
-  html: string;
+export interface Page extends Doc {
+  /** content/<name>.md */
+  name: string;
 }
 
 export interface BuildOptions {
@@ -52,8 +61,9 @@ export class BuildError extends Error {
   }
 }
 
-const POST_FILE = /^(\d{4})-(\d{2})-(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const POST_FILE =
+  /^(\d{4})-(\d{2})-(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.(en|zh))?\.md$/;
+const NAME_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.(en|zh))?\.md$/;
 const RESERVED = new Set([
   "index",
   "404",
@@ -61,6 +71,8 @@ const RESERVED = new Set([
   "sitemap",
   "robots",
   "drafts",
+  "en",
+  "zh",
 ]);
 
 export async function build(options: BuildOptions): Promise<BuildResult> {
@@ -71,11 +83,17 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   const posts = await readPosts(problems, warnings);
   const drafts = options.drafts ? await readDrafts(problems, warnings) : [];
   const pages = await readPages(problems, warnings);
+  for (const docs of [posts, drafts, pages]) linkVersions(docs, problems);
   if (problems.length > 0) throw new BuildError(problems);
 
   await resetDir(options.out);
   await copyDir("static", options.out);
-  const css = `${link("/style.css")}?v=${await shortHash("static/style.css")}`;
+  const ctx: templates.Context = {
+    css: `${link("/style.css")}?v=${await shortHash("static/style.css")}`,
+    pageHref: (name, lang) =>
+      (pages.find((p) => p.name === name && p.lang === lang) ??
+        pages.find((p) => p.name === name))?.path,
+  };
 
   const write = async (path: string, text: string) => {
     const file = options.out + path;
@@ -83,14 +101,18 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
     await Deno.writeTextFile(file, text);
   };
 
-  await write("/index.html", templates.index([...drafts, ...posts], css));
-  for (const post of [...posts, ...drafts]) {
-    await write(post.path, templates.post(post, css));
+  for (const lang of LANGS) {
+    const prefix = langPrefix(lang);
+    const listed = pick([...drafts, ...posts], lang);
+    await write(`${prefix}/index.html`, templates.index(lang, listed, ctx));
+    await write(`${prefix}/feed.xml`, templates.feed(lang, pick(posts, lang)));
   }
-  for (const page of pages) await write(page.path, templates.page(page, css));
-  await write("/404.html", templates.notFound(css));
-  await write("/feed.xml", templates.feed(posts));
-  await write("/sitemap.xml", templates.sitemap(posts, pages));
+  for (const post of [...posts, ...drafts]) {
+    await write(post.path, templates.post(post, ctx));
+  }
+  for (const page of pages) await write(page.path, templates.page(page, ctx));
+  await write("/404.html", templates.notFound(ctx));
+  await write("/sitemap.xml", templates.sitemap([...posts, ...pages]));
   await write(
     "/robots.txt",
     `User-agent: *\nAllow: /\n\nSitemap: ${absolute("/sitemap.xml")}\n`,
@@ -105,6 +127,41 @@ export async function build(options: BuildOptions): Promise<BuildResult> {
   };
 }
 
+/** One entry per document, in `lang` when it has a version in it; keeps order. */
+export function pick<T extends Doc>(docs: T[], lang: Lang): T[] {
+  const chosen = new Map<string, T>();
+  for (const doc of docs) {
+    const current = chosen.get(doc.key);
+    if (!current || (current.lang !== lang && doc.lang === lang)) {
+      chosen.set(doc.key, doc);
+    }
+  }
+  return [...chosen.values()];
+}
+
+/** Fills in `versions`. Two files of one document in the same language are an error. */
+export function linkVersions(docs: Doc[], problems: string[]): void {
+  const groups = new Map<string, Doc[]>();
+  for (const doc of docs) {
+    groups.set(doc.key, [...(groups.get(doc.key) ?? []), doc]);
+  }
+  for (const group of groups.values()) {
+    const versions: Partial<Record<Lang, string>> = {};
+    const sources: Partial<Record<Lang, string>> = {};
+    for (const doc of group) {
+      const clash = sources[doc.lang];
+      if (clash) {
+        problems.push(
+          `${clash} 和 ${doc.source} 都是 ${doc.lang} 版本：同一篇内容每种语言只能有一个文件`,
+        );
+      }
+      sources[doc.lang] = doc.source;
+      versions[doc.lang] = doc.path;
+    }
+    for (const doc of group) doc.versions = versions;
+  }
+}
+
 async function readPosts(
   problems: string[],
   warnings: string[],
@@ -114,29 +171,28 @@ async function readPosts(
     const m = POST_FILE.exec(basename(source));
     if (!m || !validDate(m[1], m[2], m[3])) {
       problems.push(
-        `${source}：文件名要写成 YYYY-MM-DD-slug.md，slug 只用小写字母、数字和连字符`,
+        `${source}：文件名要写成 YYYY-MM-DD-slug.md，译文写成 YYYY-MM-DD-slug.en.md 或 .zh.md；slug 只用小写字母、数字和连字符`,
       );
       continue;
     }
-    const [, y, mo, d, slug] = m;
-    const doc = await renderFile(source, true, problems, warnings);
+    const [, y, mo, d, slug, suffix] = m;
+    const doc = await renderFile(
+      source,
+      true,
+      suffix as Lang,
+      problems,
+      warnings,
+    );
     if (!doc) continue;
     posts.push({
+      key: `${y}-${mo}-${d}-${slug}`,
       date: `${y}-${mo}-${d}`,
       slug,
-      path: `/${y}/${mo}/${d}/${slug}.html`,
-      source,
       draft: false,
+      path: `/${y}/${mo}/${d}/${slug}${suffix ? `.${suffix}` : ""}.html`,
+      source,
       ...fields(doc),
     });
-  }
-  const seen = new Map<string, string>();
-  for (const post of posts) {
-    const other = seen.get(post.path);
-    if (other) {
-      problems.push(`${post.source} 和 ${other} 会生成同一个地址 ${post.path}`);
-    }
-    seen.set(post.path, post.source);
   }
   return posts.sort((a, b) =>
     b.date.localeCompare(a.date) || b.slug.localeCompare(a.slug)
@@ -150,19 +206,29 @@ async function readDrafts(
 ): Promise<Post[]> {
   const drafts: Post[] = [];
   for (const source of await markdownFiles("content/drafts", false)) {
-    const slug = basename(source).replace(/\.md$/, "");
-    if (!SLUG.test(slug)) {
-      problems.push(`${source}：文件名只用小写字母、数字和连字符`);
+    const m = NAME_FILE.exec(basename(source));
+    if (!m) {
+      problems.push(
+        `${source}：文件名只用小写字母、数字和连字符，译文加 .en 或 .zh`,
+      );
       continue;
     }
-    const doc = await renderFile(source, true, problems, warnings);
+    const [, slug, suffix] = m;
+    const doc = await renderFile(
+      source,
+      true,
+      suffix as Lang,
+      problems,
+      warnings,
+    );
     if (!doc) continue;
     drafts.push({
+      key: `draft:${slug}`,
       date: today(),
       slug,
-      path: `/drafts/${slug}.html`,
-      source,
       draft: true,
+      path: `/drafts/${slug}${suffix ? `.${suffix}` : ""}.html`,
+      source,
       ...fields(doc),
     });
   }
@@ -176,17 +242,31 @@ async function readPages(
 ): Promise<Page[]> {
   const pages: Page[] = [];
   for (const source of await markdownFiles("content", false)) {
-    const name = basename(source).replace(/\.md$/, "");
-    if (!SLUG.test(name) || RESERVED.has(name)) {
+    const m = NAME_FILE.exec(basename(source));
+    if (!m || RESERVED.has(m[1])) {
       problems.push(
-        `${source}：页面文件名只用小写字母、数字和连字符，且不能叫 ${name}`,
+        `${source}：页面文件名只用小写字母、数字和连字符，译文加 .en 或 .zh，且不能叫 ${
+          [...RESERVED].join("、")
+        }`,
       );
       continue;
     }
-    const doc = await renderFile(source, false, problems, warnings);
+    const [, name, suffix] = m;
+    const doc = await renderFile(
+      source,
+      false,
+      suffix as Lang,
+      problems,
+      warnings,
+    );
     if (!doc) continue;
-    const { titleHtml, ...rest } = fields(doc);
-    pages.push({ path: `/${name}.html`, source, titleHtml, ...rest });
+    pages.push({
+      key: `page:${name}`,
+      name,
+      path: `/${name}${suffix ? `.${suffix}` : ""}.html`,
+      source,
+      ...fields(doc),
+    });
   }
   return pages;
 }
@@ -194,11 +274,12 @@ async function readPages(
 async function renderFile(
   source: string,
   requireTitle: boolean,
+  lang: Lang | undefined,
   problems: string[],
   warnings: string[],
 ): Promise<Rendered | undefined> {
   try {
-    const doc = render(await Deno.readTextFile(source), { requireTitle });
+    const doc = render(await Deno.readTextFile(source), { requireTitle, lang });
     warnings.push(...doc.warnings.map((w) => `${source}：${w}`));
     return doc;
   } catch (e) {
@@ -210,12 +291,13 @@ async function renderFile(
 function fields(doc: Rendered) {
   const title = doc.title?.text ?? "";
   return {
+    lang: doc.lang,
     title,
     titleHtml: doc.title?.html ?? "",
     summary: doc.summary,
     description: doc.meta.description ?? (truncate(doc.summary, 120) || title),
-    lang: doc.lang,
     html: doc.html,
+    versions: {},
   };
 }
 
