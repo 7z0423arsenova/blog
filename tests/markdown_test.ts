@@ -63,13 +63,20 @@ Deno.test("callouts: GitHub alerts and Obsidian callouts", () => {
   );
   assert.match(
     r.html,
-    /<aside class="callout callout-warn">\n<p class="callout-title">警告<\/p>\n<p>小心<\/p>\n<\/aside>/,
+    /<aside class="callout callout-warn" aria-label="警告">\n<svg class="icon" aria-hidden="true"><use href="\/icons.svg#alert"><\/use><\/svg>\n<div>\n<p>小心<\/p>\n<\/div>\n<\/aside>/,
   );
   assert.match(
     r.html,
     /<details class="callout callout-note">\n<summary>点开<\/summary>\n<p>内容<\/p>\n<\/details>/,
   );
-  assert.match(r.html, /<p class="callout-title">注<\/p>\n<p>段落<\/p>/);
+  assert.match(
+    r.html,
+    /aria-label="注">\n<svg[^\n]*#info"><\/use><\/svg>\n<div>\n<p>段落<\/p>/,
+  );
+  assert.match(
+    post("# T\n\n> [!tip] 标题\n> 内容").html,
+    /<div>\n<p class="callout-title">标题<\/p>\n<p>内容<\/p>/,
+  );
 });
 
 Deno.test("callout titles do not pick up the footnote list", () => {

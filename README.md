@@ -66,11 +66,12 @@ $ deno task check                # 格式、lint、类型检查和单元测试�
 
 ## 设计说明
 
-- 版式参考 matklad 的做法：窄栏，正文用衬线，标题用细体，首页只列日期和标题，每篇文章底部有指向源文件的“纠错”链接，Atom 订阅源输出全文。
-- 中文正文用读者系统里的宋体（思源宋体、Noto Serif CJK、Songti），标题用系统黑体。西文用站点自带的 Source Serif 4 和 JetBrains Mono，每个字体文件约 20 KB。中文页面的西文字体声明排除了 `·—‘’“”…` 这几个字符，所以中文里的引号、破折号和省略号由中文字体显示，保持全角。
-- 中文段落两端对齐，窄屏上改为左对齐，避免夹杂英文时出现大空隙。中英文之间没写空格的地方，支持 `text-autospace` 的浏览器会自动加一点间距。
+- 字体和版式照搬 matklad：正文和导航用 EB Garamond，标题和日期用 Open Sans Light 配红色，代码用 JetBrains Mono；正文栏宽 55ch，代码和图片可以占满 80ch；首页只列日期和标题，每篇文章底部有指向源文件的“纠错”链接，Atom 订阅源输出全文。和 matklad 一样只有浅色。
+- 中文正文用读者系统里的宋体（思源宋体、Noto Serif CJK、Songti），标题用系统黑体的细体。matklad 用 `font-size-adjust` 放大 Garamond，但 Chrome 会把中文回退字体也放到同样大，所以这里改用 `@font-face` 的 `size-adjust` 只放大 Garamond：西文还是他那种约 21px 的效果，中文保持 17px，行距单独给到约 1.8 倍。
+- 中文页面的 Garamond 和 Open Sans 声明排除了 `·—‘’“”…` 这几个字符，所以中文里的引号、破折号和省略号由中文字体显示，保持全角。英文文章用完整字符集。
+- 中文段落两端对齐，窄屏上改为左对齐，避免夹杂英文时出现大空隙。中英文之间没写空格的地方，支持 `text-autospace` 的浏览器会自动加一点间距。中文的强调用着重号，中文图注不用斜体。
 - 源文件里两个汉字之间的换行不会变成空格。Chrome 默认会把这种换行显示成空格。
-- 跟随系统切换深色模式。代码行号和终端提示符由 CSS 生成，复制时不会带上。
+- 代码行号和终端提示符由 CSS 生成，复制时不会带上。
 
 ## 目录
 
@@ -88,6 +89,7 @@ src/
 
 ## 致谢与许可
 
-- 设计和部分实现思路参考了 [matklad/matklad.github.io](https://github.com/matklad/matklad.github.io)（MIT / Apache-2.0），例如构建时把高亮结果按行拆成 span、给终端会话着色。代码是重新写的。
-- Source Serif 4、JetBrains Mono：SIL Open Font License 1.1，许可证在 `static/fonts/` 下。
+- 样式表的字体搭配、配色和大部分版式规则改编自 [matklad/matklad.github.io](https://github.com/matklad/matklad.github.io)（MIT OR Apache-2.0），构建时把高亮结果按行拆成 span、给终端会话着色的思路也来自那里。生成器代码是重新写的。
+- EB Garamond、Open Sans、JetBrains Mono：SIL Open Font License 1.1，许可证在 `static/fonts/` 下。
+- 页脚和提示块的图标来自 [Octicons](https://github.com/primer/octicons)：MIT，版权声明在 `static/icons.svg` 里。
 - markdown-it、markdown-it-footnote：MIT；highlight.js：BSD-3-Clause。

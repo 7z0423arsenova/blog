@@ -99,6 +99,21 @@ export function render(
 
 const CALLOUT = /^\[!([A-Za-z]+)\]([+-]?)[ \t]*(.*)$/;
 
+// GitHub's alert icons (Octicons), see static/icons.svg.
+const ICONS: Record<string, string> = {
+  tip: "light-bulb",
+  hint: "light-bulb",
+  important: "report",
+  question: "report",
+  warning: "alert",
+  attention: "alert",
+  bug: "alert",
+  caution: "stop",
+  danger: "stop",
+  error: "stop",
+  failure: "stop",
+};
+
 const LABELS: Record<string, string> = {
   note: "注",
   info: "说明",
@@ -228,14 +243,22 @@ rules.blockquote_open = (tokens, idx, options, env, self) => {
       kind[0].toUpperCase() + kind.slice(1);
     // A fresh env: the document's one carries footnote state, and the
     // footnote plugin would append the whole footnote list to the title.
-    const title = meta.title
-      ? md.renderInline(meta.title as string, {})
-      : escape(label);
+    const title = meta.title ? md.renderInline(meta.title as string, {}) : "";
     if (meta.fold) {
       const open = meta.fold === "+" ? " open" : "";
-      return `<details class="${cls}"${open}>\n<summary>${title}</summary>\n`;
+      return `<details class="${cls}"${open}>\n<summary>${
+        title || escape(label)
+      }</summary>\n`;
     }
-    return `<aside class="${cls}">\n<p class="callout-title">${title}</p>\n`;
+    // Like matklad's admonitions: an icon, a rule, then the text. The label
+    // is only shown when the author wrote one; screen readers get it anyway.
+    const icon = `<svg class="icon" aria-hidden="true"><use href="${
+      link("/icons.svg")
+    }#${ICONS[kind] ?? "info"}"></use></svg>`;
+    const heading = title ? `<p class="callout-title">${title}</p>\n` : "";
+    return `<aside class="${cls}" aria-label="${
+      escape(label)
+    }">\n${icon}\n<div>\n${heading}`;
   }
   if (meta?.quote) return `<figure class="quote">\n<blockquote>\n`;
   return self.renderToken(tokens, idx, options);
@@ -243,7 +266,7 @@ rules.blockquote_open = (tokens, idx, options, env, self) => {
 
 rules.blockquote_close = (tokens, idx, options, _env, self) => {
   const meta = tokens[idx].meta;
-  if (meta?.callout) return meta.fold ? "</details>\n" : "</aside>\n";
+  if (meta?.callout) return meta.fold ? "</details>\n" : "</div>\n</aside>\n";
   return self.renderToken(tokens, idx, options);
 };
 
