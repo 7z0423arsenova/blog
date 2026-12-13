@@ -1,0 +1,30 @@
+{
+  "lock": {
+    "frozen": true
+  },
+  "tasks": {
+    "build": "deno run --allow-read=. --allow-write=out src/main.ts build",
+    "dev": "deno run --watch --allow-read=. --allow-write=out --allow-net=127.0.0.1 src/main.ts dev",
+    "new": "deno run --allow-read=content --allow-write=content/posts src/main.ts new",
+    "test": "deno test --allow-read=. tests/",
+    "check": "deno fmt --check && deno lint && deno check src/ tests/ && deno task test"
+  },
+  "imports": {
+    "markdown-it": "npm:markdown-it@15.0.3",
+    "markdown-it-footnote": "npm:markdown-it-footnote@4.0.0",
+    "highlight.js": "npm:highlight.js@11.12.0"
+  },
+  "fmt": {
+    "proseWrap": "preserve",
+    "exclude": [
+      "out/",
+      "content/",
+      "static/"
+    ]
+  },
+  "lint": {
+    "exclude": [
+      "out/"
+    ]
+  }
+}

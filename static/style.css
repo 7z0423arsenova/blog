@@ -1,0 +1,717 @@
+/* One stylesheet, no JavaScript.
+ *
+ * Latin text: Source Serif 4 and JetBrains Mono, self-hosted (see fonts/).
+ * Chinese text: the reader's own CJK fonts, a Song/Ming serif (Source Han /
+ * Noto Serif CJK, Songti) for the body and the system sans for headings. */
+
+/* "Serif Latin" leaves out · — ‘ ’ “ ” … so that in Chinese text they come from
+ * the CJK font and keep their full-width shapes. English articles (lang="en")
+ * use "Serif Latin Full": the same files with all of their punctuation. */
+@font-face {
+  font-family: "Serif Latin";
+  src: url("fonts/source-serif-4-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00B6, U+00B8-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-2013, U+2015-2017, U+201A-201B, U+201E-2025, U+2027-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Serif Latin";
+  src: url("fonts/source-serif-4-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00B6, U+00B8-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-2013, U+2015-2017, U+201A-201B, U+201E-2025, U+2027-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Serif Latin";
+  src: url("fonts/source-serif-4-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00B6, U+00B8-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-2013, U+2015-2017, U+201A-201B, U+201E-2025, U+2027-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Serif Latin Full";
+  src: url("fonts/source-serif-4-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Serif Latin Full";
+  src: url("fonts/source-serif-4-latin-400-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Serif Latin Full";
+  src: url("fonts/source-serif-4-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Mono Latin";
+  src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #fbfaf6;
+  --fg: #1d1c1a;
+  --muted: #6b665e;
+  --faint: #a8a296;
+  --rule: #e3dfd5;
+  --accent: #a6372a;
+  --link-line: rgb(166 55 42 / 0.4);
+  --note: #2b5a8c;
+  --code-bg: #f2f0e9;
+  --mark: #f8ecbd;
+
+  --hl-keyword: #23518f;
+  --hl-string: #3d6b25;
+  --hl-number: #a6372a;
+  --hl-function: #7d4a06;
+  --hl-type: #1d6767;
+  --hl-meta: #7b4c93;
+  --hl-comment: #888274;
+  --hl-add: #e3f0da;
+  --hl-del: #f6e0db;
+
+  --serif: "Serif Latin", "Noto Serif CJK SC", "Source Han Serif SC", "Source Han Serif CN", "Noto Serif SC", "Songti SC", "STSong", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans CN", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "Mono Latin", ui-monospace, "SF Mono", "Cascadia Mono", "Noto Sans Mono CJK SC", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1917;
+    --fg: #e2ded5;
+    --muted: #9d978c;
+    --faint: #67625a;
+    --rule: #35322d;
+    --accent: #e68169;
+    --link-line: rgb(230 129 105 / 0.45);
+    --note: #8cb3e0;
+    --code-bg: #232120;
+    --mark: #3b3421;
+
+    --hl-keyword: #8db2e6;
+    --hl-string: #a8c98b;
+    --hl-number: #e68169;
+    --hl-function: #e2b46c;
+    --hl-type: #7cc3bf;
+    --hl-meta: #c3a2dc;
+    --hl-comment: #888175;
+    --hl-add: #1e3321;
+    --hl-del: #3c2320;
+  }
+}
+
+/* English articles: Latin-first font stacks, curly quotes from the Latin font. */
+[lang|="en"] {
+  --serif: "Serif Latin Full", "Noto Serif CJK SC", "Songti SC", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-family: var(--serif);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 3rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+  /* Thin gaps between Chinese and Latin where the author left none. */
+  text-autospace: normal;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--mark);
+}
+
+/* Site header and footer */
+
+body > header {
+  margin-bottom: 3rem;
+}
+body > header nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 1.25rem;
+  font-family: var(--sans);
+}
+body > header a {
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+body > header a:hover {
+  color: var(--accent);
+}
+body > header .title {
+  flex-grow: 1;
+  color: var(--fg);
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+body > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 1.4rem;
+  margin-top: 4rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+body > footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+body > footer a:hover {
+  color: var(--accent);
+}
+
+/* Headings */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 2em 0 0.6em;
+  color: var(--accent);
+  font-family: var(--sans);
+  font-weight: 300;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+h2 {
+  font-size: 1.55rem;
+}
+h3 {
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+h4,
+h5,
+h6 {
+  color: var(--fg);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+:is(h2, h3, h4, h5, h6)[id] {
+  position: relative;
+  scroll-margin-top: 1rem;
+}
+:is(h2, h3, h4, h5, h6) > a {
+  color: inherit;
+  text-decoration: none;
+}
+:is(h2, h3, h4, h5, h6):target::before {
+  content: "§";
+  position: absolute;
+  right: 100%;
+  padding-right: 0.35em;
+  color: var(--faint);
+}
+
+article > header {
+  margin-bottom: 2.2rem;
+}
+article.page > h1 {
+  margin-bottom: 1.6rem;
+}
+
+.meta {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Blocks */
+
+p,
+ul,
+ol,
+dl,
+blockquote,
+figure,
+aside,
+details,
+.table,
+hr {
+  margin: 0 0 1.15em;
+}
+
+p {
+  text-align: justify;
+}
+[lang|="en"] :is(p, li) {
+  hyphens: auto;
+}
+
+ul,
+ol {
+  padding-left: 1.6em;
+}
+li {
+  margin: 0.25em 0;
+}
+li > :is(ul, ol) {
+  margin: 0.25em 0 0;
+}
+li > p {
+  margin-bottom: 0.5em;
+}
+li::marker {
+  color: var(--muted);
+}
+
+dt {
+  font-weight: 600;
+}
+dd {
+  margin-left: 1.6em;
+}
+
+blockquote {
+  padding-left: 1em;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+}
+blockquote > :last-child {
+  margin-bottom: 0;
+}
+figure.quote > blockquote {
+  margin-bottom: 0.4em;
+}
+figure.quote > figcaption {
+  color: var(--muted);
+  text-align: right;
+}
+
+.callout {
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 3px solid var(--note);
+}
+.callout-warn {
+  border-left-color: var(--accent);
+}
+.callout-title,
+.callout > summary {
+  margin: 0 0 0.3em;
+  color: var(--note);
+  font-family: var(--sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.callout-warn > :is(.callout-title, summary) {
+  color: var(--accent);
+}
+.callout > :last-child {
+  margin-bottom: 0;
+}
+
+details {
+  padding-left: 1em;
+  border-left: 3px solid var(--rule);
+}
+summary {
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 0.95em;
+}
+details[open] > summary {
+  margin-bottom: 0.5em;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+figure.image > img,
+figure.image > video {
+  display: block;
+  margin: 0 auto;
+}
+figure.image > figcaption {
+  margin-top: 0.6em;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+hr {
+  height: auto;
+  margin: 2.2em 0;
+  overflow: visible;
+  border: 0;
+  text-align: center;
+}
+hr::after {
+  content: "*\2003*\2003*";
+  color: var(--faint);
+}
+
+/* Tables: rules above and below, hairlines between rows. */
+.table {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  border-top: 2px solid var(--fg);
+  border-bottom: 2px solid var(--fg);
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+th,
+td {
+  padding: 0.4em 0.9em;
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  white-space: nowrap;
+}
+thead th {
+  border-bottom: 1px solid var(--fg);
+  font-family: var(--sans);
+  font-size: 0.92em;
+  font-weight: 600;
+}
+tbody tr + tr > td {
+  border-top: 1px solid var(--rule);
+}
+
+/* Inline */
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--link-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+a:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+a.url {
+  word-break: break-all;
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+/* Chinese has no italics: emphasis gets dots under the characters (着重号). */
+em:lang(zh) {
+  font-style: normal;
+  -webkit-text-emphasis: filled dot;
+  text-emphasis: filled dot;
+  -webkit-text-emphasis-position: under right;
+  text-emphasis-position: under right;
+}
+
+sup,
+sub {
+  line-height: 0;
+  /* No autospace gap between a character and a footnote number. */
+  text-autospace: no-autospace;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+}
+code {
+  font-size: 0.86em;
+}
+:not(pre) > code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--code-bg);
+  overflow-wrap: anywhere;
+}
+/* In tables, identifiers stay whole and the table scrolls instead. */
+:is(td, th) > code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+kbd {
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 0.82em;
+  white-space: nowrap;
+}
+
+/* Code blocks. Every line is its own grid row, so marked lines span the full
+ * scroll width and line numbers come from CSS counters: copying code never
+ * picks up line numbers or shell prompts. */
+
+figure.code > figcaption {
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+figure.code > pre {
+  margin: 0;
+  padding: 0.75rem 0;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--code-bg);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  tab-size: 8;
+}
+figure.code code {
+  display: grid;
+  grid-template-columns: minmax(100%, max-content);
+  font-size: inherit;
+}
+figure.code .line {
+  min-height: 1.6em;
+  min-height: 1lh;
+  padding: 0 1rem;
+}
+figure.code .line.marked {
+  background: var(--mark);
+}
+figure.code.numbered code {
+  counter-reset: line;
+}
+figure.code.numbered .line {
+  padding-left: 0;
+  counter-increment: line;
+}
+figure.code.numbered .line::before {
+  content: counter(line);
+  display: inline-block;
+  width: 3.5ch;
+  margin-right: 1.1ch;
+  padding-right: 0.8ch;
+  border-right: 1px solid var(--rule);
+  color: var(--faint);
+  text-align: right;
+}
+
+.hl-keyword,
+.hl-selector-tag,
+.hl-literal,
+.hl-doctag,
+.hl-name {
+  color: var(--hl-keyword);
+}
+.hl-string,
+.hl-regexp,
+.hl-char {
+  color: var(--hl-string);
+}
+.hl-number,
+.hl-symbol,
+.hl-bullet {
+  color: var(--hl-number);
+}
+.hl-title,
+.hl-section,
+.hl-selector-id,
+.hl-selector-class {
+  color: var(--hl-function);
+}
+.hl-type,
+.hl-built_in,
+.hl-title.class_,
+.hl-attr,
+.hl-attribute {
+  color: var(--hl-type);
+}
+.hl-meta,
+.hl-meta .hl-keyword {
+  color: var(--hl-meta);
+}
+.hl-meta .hl-string {
+  color: var(--hl-string);
+}
+.hl-comment,
+.hl-quote {
+  color: var(--hl-comment);
+}
+.hl-emphasis {
+  font-style: italic;
+}
+.hl-strong {
+  font-weight: 600;
+}
+figure.code .line:has(> .hl-addition:first-child) {
+  background: var(--hl-add);
+}
+figure.code .line:has(> .hl-deletion:first-child) {
+  background: var(--hl-del);
+}
+.hl-prompt {
+  color: var(--accent);
+  user-select: none;
+}
+.hl-output {
+  color: var(--muted);
+}
+
+/* Footnotes */
+
+.footnote-ref > a {
+  padding: 0 0.1em;
+  color: var(--accent);
+  text-decoration: none;
+}
+.footnotes {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.92em;
+}
+.footnotes ol {
+  padding-left: 1.4em;
+}
+.footnotes li > p {
+  margin-bottom: 0.4em;
+  text-align: left;
+}
+.footnotes li:target {
+  background: var(--mark);
+}
+.footnote-backref {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* Front page */
+
+.post-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.post-list > li {
+  margin: 0 0 1.6rem;
+}
+.post-list .meta {
+  margin: 0;
+}
+.post-list h2 {
+  margin: 0.1rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.post-list h2 a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.post-list h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+
+.badge {
+  padding: 0 0.35em;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  font-size: 0.8rem;
+}
+.empty {
+  color: var(--muted);
+}
+.draft-note {
+  padding-left: 0.8em;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 40rem) {
+  body {
+    padding-top: 1.5rem;
+  }
+  /* Narrow lines with English words or code justify into wide gaps. */
+  p {
+    text-align: start;
+  }
+  body > header {
+    margin-bottom: 2rem;
+  }
+  h1 {
+    font-size: 1.7rem;
+  }
+  h2 {
+    font-size: 1.4rem;
+  }
+}
+
+@media print {
+  body {
+    max-width: none;
+    padding: 0;
+    background: none;
+  }
+  body > header nav a:not(.title),
+  body > footer {
+    display: none;
+  }
+}
